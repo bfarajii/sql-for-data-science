@@ -2,7 +2,9 @@
 
 ## Problem
 
-Calculate monthly totals, previous observed month total and percentage growth per account.
+A financial analyst wants to measure how customer activity changes over time. Individual payments must first be combined into monthly totals before comparing spending across periods.
+
+**Your task.** Return one row per account and observed calendar month, with monthly total, previous observed month total and percentage growth. The first month and a zero prior total have undefined growth. Missing calendar months are not filled in this version.
 
 ## Sample data
 
@@ -23,16 +25,36 @@ January: 100, NULL; February: 150, 50%; April: 300, 100%.
 
 ```sql
 WITH m AS (
- SELECT account_id, DATE_TRUNC('month',transaction_time) AS month,
- SUM(amount) AS total FROM transactions GROUP BY 1,2
-), x AS (
- SELECT *, LAG(total) OVER (PARTITION BY account_id ORDER BY month)
- AS previous_total FROM m
+    SELECT
+        account_id,
+        DATE_TRUNC('month', transaction_time) AS month,
+        SUM(amount) AS total
+    FROM transactions
+    GROUP BY 1,
+    2
+),
+x AS (
+    SELECT
+        *,
+        LAG(total) OVER (
+            PARTITION BY account_id
+            ORDER BY month
+        ) AS previous_total
+    FROM m
 )
-SELECT *, ROUND(100.0*(total-previous_total)/
- NULLIF(previous_total,0),2) AS growth_pct
-FROM x ORDER BY account_id, month;
+SELECT
+    *,
+    ROUND(100.0 *(total - previous_total) / NULLIF(previous_total, 0), 2) AS growth_pct
+FROM x
+ORDER BY account_id,
+month;
 ```
+
+## Solution walkthrough
+
+1. The first CTE truncates timestamps to month boundaries and sums amounts by account and month.
+2. LAG retrieves the preceding observed monthly total independently for each account.
+3. The final calculation divides the change by the previous total; NULLIF protects against zero and the first month has no baseline.
 
 ## Interview notes
 

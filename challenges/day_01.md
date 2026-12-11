@@ -2,7 +2,9 @@
 
 ## Problem
 
-Return transactions whose amount exceeds the average for their own account.
+A fraud analyst wants to identify unusually large payments relative to each customer’s own spending habits, rather than apply a universal dollar threshold. An amount that is ordinary for one account may be exceptional for another.
+
+**Your task.** Calculate the mean amount using all transactions belonging to each account, including the transaction being assessed. Return only transactions strictly above that mean, together with the account average; equality does not qualify.
 
 ## Sample data
 
@@ -22,14 +24,26 @@ Transaction 2, account A, amount 300, average 200.
 
 ```sql
 WITH a AS (
- SELECT account_id, AVG(amount) AS avg_amount
- FROM transactions GROUP BY account_id
+    SELECT
+        account_id,
+        AVG(amount) AS avg_amount
+    FROM transactions
+    GROUP BY account_id
 )
-SELECT t.*, a.avg_amount FROM transactions t
-JOIN a USING (account_id)
+SELECT
+    t.*,
+    a.avg_amount
+FROM transactions t
+JOIN a USING(account_id)
 WHERE t.amount > a.avg_amount
 ORDER BY transaction_id;
 ```
+
+## Solution walkthrough
+
+1. The CTE a groups transactions by account and calculates the average amount for each account.
+2. JOIN attaches that account-level average to every original transaction, preserving transaction-level detail.
+3. WHERE compares each amount with its own account average; the strict inequality excludes equal amounts.
 
 ## Interview notes
 

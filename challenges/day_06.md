@@ -2,7 +2,9 @@
 
 ## Problem
 
-Flag amounts greater than twice the average of exactly three previous transactions.
+A fixed spending threshold ignores customer history. A rolling baseline adapts to recent behaviour and can identify a sudden payment spike without using future information.
+
+**Your task.** For each transaction, calculate the average of the immediately preceding three transactions in the same account, excluding the current transaction. Return only rows with all three predecessors and an amount strictly greater than twice their average. Order ties by transaction ID.
 
 ## Sample data
 
@@ -23,15 +25,31 @@ ID 4: amount 500, historical average 200.
 
 ```sql
 WITH x AS (
- SELECT *, COUNT(*) OVER w AS history_count,
- AVG(amount) OVER w AS historical_avg
- FROM transactions WINDOW w AS (
-  PARTITION BY account_id ORDER BY transaction_time, transaction_id
-  ROWS BETWEEN 3 PRECEDING AND 1 PRECEDING)
+    SELECT
+        *,
+        COUNT(*) OVER w AS history_count,
+        AVG(amount) OVER w AS historical_avg
+    FROM transactions
+    WINDOW w AS (
+        PARTITION BY account_id
+        ORDER BY transaction_time,
+        transaction_id
+        ROWS BETWEEN 3 PRECEDING AND 1 PRECEDING
+    )
 )
-SELECT * FROM x WHERE history_count=3 AND amount>2*historical_avg
+SELECT
+    *
+FROM x
+WHERE history_count = 3
+AND amount > 2 * historical_avg
 ORDER BY transaction_id;
 ```
+
+## Solution walkthrough
+
+1. The named window orders transactions within each account and selects the three rows before the current row.
+2. COUNT and AVG calculate the available history size and its mean without including the transaction being evaluated.
+3. The outer filter requires a complete three-transaction baseline and an amount strictly above twice that mean.
 
 ## Interview notes
 

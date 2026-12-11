@@ -6,6 +6,8 @@ Prepared for publication by Ben Faraji. All examples use synthetic data and Post
 
 [Download the PDF handbook](docs/SQL_Interview_Handbook.pdf)
 
+Third edition: expanded business context and explicit requirements, vertically formatted SQL, syntax-highlighted PDF and solution walkthroughs for all 16 challenges.
+
 ## Getting started
 
 Install PostgreSQL and use a disposable database. From the repository root, run each exercise in a fresh psql session, for example:

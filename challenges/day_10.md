@@ -2,7 +2,9 @@
 
 ## Problem
 
-Find deposits with withdrawals strictly after and within 24 hours totaling at least 80% of the deposit. Assume one deposit per account.
+Rapid movement of newly deposited funds can be an AML investigation signal. The goal is to measure how much of a deposit leaves the same account shortly afterward, not to establish that laundering occurred.
+
+**Your task.** Assume one deposit per account and positive amounts. Match withdrawals strictly after the deposit and no later than 24 hours afterward. Return deposits whose matched withdrawals total at least 80% of the deposit, with deposit details, withdrawal count, amount and percentage.
 
 ## Sample data
 
@@ -24,17 +26,34 @@ Deposit 1: two withdrawals, 9000, 90%.
 ## Solution
 
 ```sql
-SELECT d.account_id,d.transaction_id AS deposit_id,
- d.transaction_time AS deposit_time,d.amount AS deposit_amount,
- COUNT(*) AS withdrawal_count,SUM(w.amount) AS withdrawal_amount,
- ROUND(100.0*SUM(w.amount)/d.amount,2) AS withdrawal_pct
-FROM transactions d JOIN transactions w ON d.account_id=w.account_id
- AND w.transaction_time>d.transaction_time
- AND w.transaction_time<=d.transaction_time+INTERVAL '24 hours'
-WHERE d.transaction_type='deposit' AND w.transaction_type='withdrawal'
-GROUP BY 1,2,3,4 HAVING SUM(w.amount)>=0.8*d.amount
+SELECT
+    d.account_id,
+    d.transaction_id AS deposit_id,
+    d.transaction_time AS deposit_time,
+    d.amount AS deposit_amount,
+    COUNT(*) AS withdrawal_count,
+    SUM(w.amount) AS withdrawal_amount,
+    ROUND(100.0 * SUM(w.amount) / d.amount, 2) AS withdrawal_pct
+FROM transactions d
+JOIN transactions w
+ON d.account_id = w.account_id
+AND w.transaction_time > d.transaction_time
+AND w.transaction_time <= d.transaction_time + INTERVAL '24 hours'
+WHERE d.transaction_type = 'deposit'
+AND w.transaction_type = 'withdrawal'
+GROUP BY 1,
+2,
+3,
+4
+HAVING SUM(w.amount) >= 0.8 * d.amount
 ORDER BY deposit_id;
 ```
+
+## Solution walkthrough
+
+1. Join deposits to withdrawals from the same account, requiring the withdrawal to occur strictly later and no more than 24 hours afterward.
+2. Group by deposit identity and sum the matched positive withdrawal amounts.
+3. HAVING compares the unrounded sum with 80% of the deposit; the displayed percentage is rounded only after selection.
 
 ## Interview notes
 

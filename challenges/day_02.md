@@ -2,7 +2,9 @@
 
 ## Problem
 
-Return up to two largest transactions per account; break ties by ascending transaction ID.
+An investigation team has limited capacity and wants to inspect the two largest payments for each customer. The ranking must restart for each account, not across the entire bank.
+
+**Your task.** Return up to two transaction rows per account, ordered by descending amount and ascending transaction ID for ties. An account with only one payment still appears. Include the rank.
 
 ## Sample data
 
@@ -23,12 +25,28 @@ A: IDs 2, 3; B: ID 4.
 
 ```sql
 WITH r AS (
- SELECT *, ROW_NUMBER() OVER (
-  PARTITION BY account_id ORDER BY amount DESC, transaction_id
- ) AS rn FROM transactions
+    SELECT
+        *,
+        ROW_NUMBER() OVER (
+            PARTITION BY account_id
+            ORDER BY amount DESC,
+            transaction_id
+        ) AS rn
+    FROM transactions
 )
-SELECT * FROM r WHERE rn <= 2 ORDER BY account_id, rn;
+SELECT
+    *
+FROM r
+WHERE rn <= 2
+ORDER BY account_id,
+rn;
 ```
+
+## Solution walkthrough
+
+1. ROW_NUMBER assigns a unique rank inside each account, starting at one.
+2. Descending amount puts the largest transaction first; ascending transaction ID resolves equal amounts deterministically.
+3. The outer WHERE keeps ranks one and two. Accounts with fewer than two transactions retain all their rows.
 
 ## Interview notes
 
