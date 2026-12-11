@@ -4,7 +4,7 @@
 
 Prepared for publication by Ben Faraji. All examples use synthetic data and PostgreSQL syntax.
 
-[Download the PDF handbook](docs/SQL_Interview_Handbook.pdf)
+[Download the PDF handbook](docs/Applied_SQL_for_Data_Scientists_Third_Edition.pdf)
 
 Third edition: expanded business context and explicit requirements, vertically formatted SQL, syntax-highlighted PDF and solution walkthroughs for all 16 challenges.
 
