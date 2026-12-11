@@ -1,0 +1,49 @@
+# Day 14 — Fraud concentration and Pareto analysis
+
+## Problem
+
+Find the smallest ranked set of accounts covering at least 80% of fraudulent amounts; ties by account ID. Include the threshold-crossing account.
+
+## Sample data
+
+```sql
+CREATE TEMP TABLE transactions (transaction_id int, account_id text, amount numeric, is_fraud int);
+INSERT INTO transactions VALUES
+(1,'A101',8000,1),
+(2,'A101',4000,1),
+(3,'A102',9000,1),
+(4,'A103',5000,1),
+(5,'A104',2500,1),
+(6,'A105',1000,1),
+(7,'A106',500,1);
+```
+
+## Expected results
+
+A101, A102, A103: cumulative amounts 12000,21000,26000; coverage 40%,70%,86.67%.
+
+## Solution
+
+```sql
+WITH a AS (
+ SELECT account_id,COUNT(*) AS fraud_count,SUM(amount) AS fraud_amount
+ FROM transactions WHERE is_fraud=1 GROUP BY account_id
+), r AS (
+ SELECT *,ROW_NUMBER() OVER w AS fraud_rank,
+ SUM(fraud_amount) OVER () AS total,
+ SUM(fraud_amount) OVER w AS cumulative_fraud_amount
+ FROM a WINDOW w AS (ORDER BY fraud_amount DESC,account_id
+ ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
+)
+SELECT account_id,fraud_count,fraud_amount,fraud_rank,
+ ROUND(100.0*fraud_amount/total,2) AS fraud_pct,cumulative_fraud_amount,
+ ROUND(100.0*cumulative_fraud_amount/total,2) AS cumulative_fraud_pct
+FROM r WHERE cumulative_fraud_amount-fraud_amount<0.8*total
+ORDER BY fraud_rank;
+```
+
+## Interview notes
+
+Compare the previous cumulative amount with the target using strict <. Positive amounts assumed.
+
+[Back to contents](../README.md)
